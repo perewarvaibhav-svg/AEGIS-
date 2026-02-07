@@ -7,8 +7,9 @@ const _inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const _jetbrains = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains' })
 
 export const metadata: Metadata = {
-  title: 'Aegis Sentinel - Disaster Mission Control',
-  description: 'ML-Based Disaster Risk Prediction & Monitoring System with real-time satellite intelligence',
+  title: 'Aegis Sentinel - AI Disaster Mission Control',
+  description: 'LLaMA-powered ML disaster risk prediction system with 12 intelligence modules: threat analysis, 72-hour forecasting, safety checklists, cascade chains, offline mode, and real-time satellite monitoring.',
+  keywords: ['disaster', 'emergency', 'AI', 'LLaMA', 'risk prediction', 'safety', 'mission control'],
 }
 
 export const viewport: Viewport = {

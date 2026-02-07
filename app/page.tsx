@@ -8,6 +8,7 @@ import { DEFAULT_MISSION, generateEmergencyId, type MissionState } from '@/lib/m
 import { computeRisks, generateForecast, checkCascades, calculateCasualtyProjections } from '@/lib/risk-engine'
 import { translate } from '@/lib/translations'
 
+// Core components
 import { Header } from '@/components/aegis/header'
 import { Onboarding } from '@/components/aegis/onboarding'
 import { WeatherGrid } from '@/components/aegis/weather-grid'
@@ -26,6 +27,17 @@ import { HistoricalTimeline } from '@/components/aegis/historical-timeline'
 import { FamilyTracker } from '@/components/aegis/family-tracker'
 import { SupplyCalculator } from '@/components/aegis/supply-calculator'
 import { PanicButton } from '@/components/aegis/panic-button'
+
+// NEW Feature components (12 Features)
+import { TopThreatPanel } from '@/components/aegis/top-threat-panel'
+import { DisasterKnowledge } from '@/components/aegis/disaster-knowledge'
+import { RiskTimeline } from '@/components/aegis/risk-timeline'
+import { RiskEscalation } from '@/components/aegis/risk-escalation'
+import { LocationSensitivity } from '@/components/aegis/location-sensitivity'
+import { SafetyChecklist } from '@/components/aegis/safety-checklist'
+import { OfflineBanner } from '@/components/aegis/offline-banner'
+import { ViewToggle, type ViewMode } from '@/components/aegis/view-toggle'
+
 import {
   Activity,
   BarChart3,
@@ -38,20 +50,26 @@ import {
   Clock,
   Package,
   Heart,
+  ListChecks,
+  MapPin,
+  TrendingUp,
 } from 'lucide-react'
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
-type TabId = 'overview' | 'forecast' | 'chat' | 'map' | 'cascade' | 'community' | 'family' | 'history' | 'supplies'
+type TabId = 'overview' | 'forecast' | 'chat' | 'map' | 'cascade' | 'community' | 'family' | 'history' | 'supplies' | 'checklist' | 'location' | 'escalation'
 
-const TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+const ALL_TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }>; adminOnly?: boolean }[] = [
   { id: 'overview', label: 'Overview', icon: Activity },
   { id: 'forecast', label: 'Forecast', icon: BarChart3 },
   { id: 'map', label: 'Threat Map', icon: Map },
   { id: 'cascade', label: 'Cascade', icon: Layers },
+  { id: 'checklist', label: 'Checklist', icon: ListChecks },
+  { id: 'escalation', label: 'Escalation', icon: TrendingUp, adminOnly: true },
+  { id: 'location', label: 'Location', icon: MapPin, adminOnly: true },
   { id: 'community', label: 'Community', icon: Heart },
   { id: 'family', label: 'Family', icon: Users },
-  { id: 'history', label: 'History', icon: Clock },
+  { id: 'history', label: 'History', icon: Clock, adminOnly: true },
   { id: 'supplies', label: 'Supplies', icon: Package },
   { id: 'chat', label: 'Aegis-1', icon: MessageSquare },
 ]
@@ -64,6 +82,13 @@ export default function MissionControlPage() {
   const [bootMessages, setBootMessages] = useState<string[]>([])
   const [lang, setLang] = useState('en')
   const [selectedRisk, setSelectedRisk] = useState<RiskScore | null>(null)
+  const [knowledgeRisk, setKnowledgeRisk] = useState<RiskScore | null>(null)
+  const [viewMode, setViewMode] = useState<ViewMode>('citizen')
+
+  // Filter tabs based on view mode
+  const TABS = viewMode === 'admin'
+    ? ALL_TABS
+    : ALL_TABS.filter((t) => !t.adminOnly)
 
   const { data: weatherData } = useSWR<WeatherData>(
     mission.locked ? `/api/weather?lat=${mission.lat}&lon=${mission.lon}` : null,
@@ -114,7 +139,9 @@ export default function MissionControlPage() {
       'Generating tactical forecast models...',
       'Computing casualty projections...',
       'Loading community aid network...',
-      'Initializing translation engine...',
+      'Initializing LLaMA AI core...',
+      'Building location sensitivity profile...',
+      'Generating safety checklists...',
       'Aegis-1 AI advisor online.',
       'Mission control ready.',
     ]
@@ -137,7 +164,7 @@ export default function MissionControlPage() {
           setBootSequence(false)
         }, 400)
       }
-    }, 250)
+    }, 220)
   }, [])
 
   const handleReset = useCallback(() => {
@@ -152,7 +179,7 @@ export default function MissionControlPage() {
     } else if (activeTab === 'overview') {
       handleReset()
     }
-  }, [activeTab, handleReset])
+  }, [activeTab, handleReset, TABS])
 
   // Boot sequence screen
   if (bootSequence) {
@@ -240,7 +267,7 @@ export default function MissionControlPage() {
           onBack={handleBack}
         />
 
-        {/* Tab navigation with language selector and export */}
+        {/* Tab navigation with language selector, view toggle, and export */}
         <nav className="sticky top-[49px] z-40 glass border-b border-border/20">
           <div className="flex items-center justify-between px-3 py-1.5">
             <div className="flex items-center gap-1 overflow-x-auto min-w-0 no-scrollbar">
@@ -265,16 +292,33 @@ export default function MissionControlPage() {
                         AI
                       </span>
                     )}
+                    {tab.adminOnly && viewMode === 'admin' && (
+                      <span className="text-[7px] px-1 py-0 rounded bg-orange-500/20 text-orange-400 font-mono ml-0.5">
+                        ADM
+                      </span>
+                    )}
                   </button>
                 )
               })}
             </div>
             <div className="flex items-center gap-2 flex-shrink-0 ml-2">
+              <ViewToggle mode={viewMode} onToggle={setViewMode} />
               <PdfExport mission={mission} lang={lang} />
               <LanguageSelector currentLang={lang} onChangeLang={setLang} />
             </div>
           </div>
         </nav>
+
+        {/* Offline connectivity banner */}
+        {mission.weather && (
+          <div className="px-4 pt-3">
+            <OfflineBanner
+              risks={mission.risks}
+              role={mission.role}
+              city={mission.city}
+            />
+          </div>
+        )}
 
         {/* Content */}
         <main className="flex-1 p-4 space-y-4 relative z-10">
@@ -295,9 +339,27 @@ export default function MissionControlPage() {
               {/* OVERVIEW TAB */}
               {activeTab === 'overview' && (
                 <div className="space-y-4 animate-float-up">
+                  {/* Feature 4: Top Priority Threat Panel */}
+                  <TopThreatPanel
+                    risks={mission.risks}
+                    weather={mission.weather}
+                    onViewDetails={setSelectedRisk}
+                  />
                   <WeatherGrid weather={mission.weather} city={mission.city} />
-                  <RiskTiles risks={mission.risks} onSelectRisk={setSelectedRisk} />
+                  {/* Feature 6: Severity Badges (built into RiskTiles) */}
+                  {/* Feature 10: Disaster Knowledge Pop-ups (via Learn More) */}
+                  <RiskTiles
+                    risks={mission.risks}
+                    onSelectRisk={setSelectedRisk}
+                    onLearnMore={setKnowledgeRisk}
+                  />
+                  {/* Feature 5: 72-Hour Risk Timeline */}
+                  <RiskTimeline risks={mission.risks} />
                   <CascadeWarnings warnings={mission.cascades} />
+                  {/* Admin-only: Casualty projections in overview */}
+                  {viewMode === 'admin' && mission.casualties && (
+                    <CasualtyProjections data={mission.casualties} />
+                  )}
                 </div>
               )}
 
@@ -327,6 +389,27 @@ export default function MissionControlPage() {
                 </div>
               )}
 
+              {/* SAFETY CHECKLIST TAB (Feature 8) */}
+              {activeTab === 'checklist' && (
+                <div className="animate-float-up max-w-2xl mx-auto">
+                  <SafetyChecklist risks={mission.risks} role={mission.role} />
+                </div>
+              )}
+
+              {/* RISK ESCALATION TAB (Feature 9 - Admin only) */}
+              {activeTab === 'escalation' && mission.weather && (
+                <div className="animate-float-up max-w-2xl mx-auto">
+                  <RiskEscalation risks={mission.risks} weather={mission.weather} />
+                </div>
+              )}
+
+              {/* LOCATION SENSITIVITY TAB (Feature 7 - Admin only) */}
+              {activeTab === 'location' && (
+                <div className="animate-float-up max-w-2xl mx-auto">
+                  <LocationSensitivity lat={mission.lat} lon={mission.lon} />
+                </div>
+              )}
+
               {/* COMMUNITY AID TAB */}
               {activeTab === 'community' && (
                 <div className="animate-float-up max-w-2xl mx-auto">
@@ -341,7 +424,7 @@ export default function MissionControlPage() {
                 </div>
               )}
 
-              {/* HISTORICAL TIMELINE TAB */}
+              {/* HISTORICAL TIMELINE TAB (Admin only) */}
               {activeTab === 'history' && (
                 <div className="animate-float-up max-w-2xl mx-auto">
                   <HistoricalTimeline lat={mission.lat} lon={mission.lon} lang={lang} />
@@ -355,7 +438,7 @@ export default function MissionControlPage() {
                 </div>
               )}
 
-              {/* AEGIS-1 CHAT TAB */}
+              {/* AEGIS-1 CHAT TAB (LLaMA-powered) */}
               {activeTab === 'chat' && (
                 <div className="h-[calc(100vh-140px)]">
                   <AiChat mission={mission} />
@@ -368,10 +451,11 @@ export default function MissionControlPage() {
         {/* Footer */}
         <footer className="glass border-t border-border/20 py-2 px-4">
           <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground/60">
-            <span>AEGIS SENTINEL v4.0 | ML-DRIVEN DISASTER INTELLIGENCE</span>
+            <span>AEGIS SENTINEL v4.0 | ML-DRIVEN DISASTER INTELLIGENCE | LLAMA-POWERED</span>
             <span>
               {mission.weather?.status === 'LIVE' ? 'LIVE DATA' : 'DEMO DATA'} |{' '}
-              {mission.seismic?.status === 'LIVE' ? 'USGS LIVE' : 'USGS CACHE'}
+              {mission.seismic?.status === 'LIVE' ? 'USGS LIVE' : 'USGS CACHE'} |{' '}
+              {viewMode.toUpperCase()} VIEW
             </span>
           </div>
         </footer>
@@ -380,13 +464,23 @@ export default function MissionControlPage() {
       {/* Floating Panic Button */}
       {mission.locked && mission.weather && <PanicButton mission={mission} />}
 
-      {/* Risk Detail Modal */}
+      {/* Feature 1: Explainable AI - Risk Detail Modal */}
       {selectedRisk && mission.weather && (
         <RiskDetailPanel
           risk={selectedRisk}
           weather={mission.weather}
           lang={lang}
           onClose={() => setSelectedRisk(null)}
+        />
+      )}
+
+      {/* Feature 10: Disaster Knowledge Pop-up */}
+      {knowledgeRisk && (
+        <DisasterKnowledge
+          risk={knowledgeRisk}
+          lat={mission.lat}
+          lon={mission.lon}
+          onClose={() => setKnowledgeRisk(null)}
         />
       )}
     </div>

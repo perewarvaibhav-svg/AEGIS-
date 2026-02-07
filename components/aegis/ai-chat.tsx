@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import { useChat } from '@ai-sdk/react'
+import { DefaultChatTransport } from 'ai'
 import {
   Send,
   Bot,
@@ -28,10 +30,12 @@ interface AiChatProps {
   mission: MissionState
 }
 
-interface Message {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
+function getMessageText(message: { parts?: Array<{ type: string; text?: string }> }): string {
+  if (!message.parts || !Array.isArray(message.parts)) return ''
+  return message.parts
+    .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
+    .map((p) => p.text)
+    .join('')
 }
 
 const MODULE_CHIPS = [
@@ -130,20 +134,33 @@ const MODULE_CHIPS = [
 
 export function AiChat({ mission }: AiChatProps) {
   const [input, setInput] = useState('')
-  const [messages, setMessages] = useState<Message[]>([])
-  const [isLoading, setIsLoading] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [autoScroll, setAutoScroll] = useState(true)
 
   const contextString = mission.weather
     ? `City: ${mission.city} | Lat: ${mission.lat}, Lon: ${mission.lon} | Role: ${mission.role}
-Weather: ${mission.weather.temp}°C, ${mission.weather.humidity}% humidity, ${mission.weather.windSpeed}m/s wind, ${mission.weather.pressure}hPa
+Weather: ${mission.weather.temp}C, ${mission.weather.humidity}% humidity, ${mission.weather.windSpeed}m/s wind, ${mission.weather.pressure}hPa
 Seismic: ${mission.seismic?.maxMag ?? 0} max magnitude, ${mission.seismic?.count ?? 0} events nearby
 Fires: ${mission.fires?.count ?? 0} active fire detections
 Top Risks: ${mission.risks.slice(0, 5).map((r) => `${r.type}: ${r.score}%`).join(', ')}
 Cascades: ${mission.cascades.map((c) => `${c.title} (severity ${c.severity})`).join('; ') || 'None'}
 Emergency ID: ${mission.emergencyId}`
     : undefined
+
+  const { messages, sendMessage, status } = useChat({
+    transport: new DefaultChatTransport({
+      api: '/api/chat',
+      prepareSendMessagesRequest: ({ id, messages: msgs }) => ({
+        body: {
+          messages: msgs,
+          id,
+          context: contextString,
+        },
+      }),
+    }),
+  })
+
+  const isLoading = status === 'streaming' || status === 'submitted'
 
   useEffect(() => {
     if (autoScroll && scrollRef.current) {
@@ -157,68 +174,12 @@ Emergency ID: ${mission.emergencyId}`
     setAutoScroll(scrollHeight - scrollTop - clientHeight < 80)
   }
 
-  const sendMessage = async (text: string) => {
-    const trimmed = text.trim()
-    if (!trimmed || isLoading) return
-
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: trimmed,
-    }
-
-    setMessages((prev) => [...prev, userMessage])
-    setIsLoading(true)
-    setAutoScroll(true)
-
-    try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          message: trimmed,
-          context: contextString,
-        }),
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to get response')
-      }
-
-      const data = await response.json()
-      
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: data.response,
-      }
-
-      setMessages((prev) => [...prev, assistantMessage])
-    } catch (error) {
-      console.error('Chat error:', error)
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: 'Sorry, I encountered an error processing your request. Please try again.',
-      }
-      setMessages((prev) => [...prev, errorMessage])
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
   const handleSend = (text?: string) => {
     const messageText = text || input
-    if (messageText.trim()) {
-      sendMessage(messageText)
-      if (!text) setInput('')
-    }
-  }
-
-  const handleChip = (prompt: string) => {
-    handleSend(prompt)
+    if (!messageText.trim() || isLoading) return
+    sendMessage({ text: messageText })
+    if (!text) setInput('')
+    setAutoScroll(true)
   }
 
   return (
@@ -231,10 +192,17 @@ Emergency ID: ${mission.emergencyId}`
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-foreground">Aegis-1 Intelligence</p>
           <p className="text-[10px] text-muted-foreground font-mono truncate">
-            {isLoading ? 'Processing...' : 'All modules available -- select a feature or type a query'}
+            {isLoading
+              ? status === 'streaming'
+                ? 'Streaming response...'
+                : 'Processing...'
+              : 'LLaMA-powered -- select a module or type a query'}
           </p>
         </div>
-        <Sparkles className="h-4 w-4 text-primary/60 animate-pulse" />
+        <div className="flex items-center gap-1.5">
+          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-primary/15 text-primary">LLaMA</span>
+          <Sparkles className="h-4 w-4 text-primary/60 animate-pulse" />
+        </div>
       </div>
 
       {/* Messages */}
@@ -253,6 +221,9 @@ Emergency ID: ${mission.emergencyId}`
                 Select a module below or type any question about disaster risks, evacuation, safety protocols, or emergency procedures for{' '}
                 <span className="text-primary font-medium">{mission.city || 'your location'}</span>.
               </p>
+              <p className="text-[10px] text-muted-foreground/60 font-mono">
+                Powered by Meta LLaMA via HuggingFace
+              </p>
             </div>
 
             {/* Module chips grid */}
@@ -267,7 +238,7 @@ Emergency ID: ${mission.emergencyId}`
                     <button
                       key={chip.id}
                       type="button"
-                      onClick={() => handleChip(chip.prompt)}
+                      onClick={() => handleSend(chip.prompt)}
                       disabled={isLoading}
                       className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left transition-all duration-200 glass hover:border-primary/30 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed group"
                     >
@@ -287,6 +258,7 @@ Emergency ID: ${mission.emergencyId}`
 
         {messages.map((msg) => {
           const isUser = msg.role === 'user'
+          const text = getMessageText(msg)
           return (
             <div
               key={msg.id}
@@ -304,7 +276,7 @@ Emergency ID: ${mission.emergencyId}`
                     : 'glass-emerald rounded-bl-md'
                 }`}
               >
-                <div className="whitespace-pre-wrap break-words">{msg.content}</div>
+                <div className="whitespace-pre-wrap break-words">{text}</div>
               </div>
               {isUser && (
                 <div className="h-7 w-7 rounded-full bg-secondary flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -315,7 +287,7 @@ Emergency ID: ${mission.emergencyId}`
           )
         })}
 
-        {isLoading && (
+        {isLoading && messages.length > 0 && !getMessageText(messages[messages.length - 1]) && messages[messages.length - 1].role === 'assistant' && (
           <div className="flex gap-3">
             <div className="h-7 w-7 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0">
               <Bot className="h-3.5 w-3.5 text-primary" />
@@ -352,7 +324,7 @@ Emergency ID: ${mission.emergencyId}`
               <button
                 key={chip.id}
                 type="button"
-                onClick={() => handleChip(chip.prompt)}
+                onClick={() => handleSend(chip.prompt)}
                 className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-medium text-muted-foreground hover:text-primary bg-secondary/50 hover:bg-primary/10 transition-all flex-shrink-0"
               >
                 <Icon className="h-3 w-3" />
@@ -365,23 +337,22 @@ Emergency ID: ${mission.emergencyId}`
 
       {/* Input */}
       <div className="p-3 border-t border-border/50">
-        <div className="flex gap-2">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            handleSend()
+          }}
+          className="flex gap-2"
+        >
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                handleSend()
-              }
-            }}
             placeholder="Ask Aegis-1 anything -- risk, forecast, protocols, SOS..."
             className="flex-1 bg-secondary/50 border border-border/50 rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
             disabled={isLoading}
           />
           <button
-            type="button"
-            onClick={() => handleSend()}
+            type="submit"
             disabled={!input.trim() || isLoading}
             className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground transition-all hover:scale-105 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
           >
@@ -391,7 +362,7 @@ Emergency ID: ${mission.emergencyId}`
               <Send className="h-4 w-4" />
             )}
           </button>
-        </div>
+        </form>
       </div>
     </div>
   )

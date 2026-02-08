@@ -1,0 +1,401 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 10% 2%;
+    --foreground: 210 20% 98%;
+    --card: 240 10% 4%;
+    --card-foreground: 210 20% 98%;
+    --popover: 240 10% 4%;
+    --popover-foreground: 210 20% 98%;
+    --primary: 217 91% 60%;
+    /* NASA Blue / Intelligence */
+    --primary-foreground: 210 20% 98%;
+    --secondary: 240 10% 6%;
+    --secondary-foreground: 210 20% 98%;
+    --muted: 240 10% 8%;
+    --muted-foreground: 215 15% 65%;
+    --accent: 217 91% 60%;
+    --accent-foreground: 210 20% 98%;
+    --destructive: 0 84% 60%;
+    /* Warning Red */
+    --destructive-foreground: 210 20% 98%;
+    --border: 240 10% 12%;
+    --input: 240 10% 12%;
+    --ring: 217 91% 60%;
+    --radius: 0.25rem;
+    /* Aerospace-grade sharp corners */
+    --sidebar-background: 240 10% 2%;
+    --sidebar-foreground: 210 20% 98%;
+    --sidebar-border: 240 10% 12%;
+    --sidebar-accent: 240 10% 8%;
+    --sidebar-accent-foreground: 210 20% 98%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 210 20% 98%;
+    --sidebar-ring: 217 91% 60%;
+
+    /* Functional Colors */
+    --intel-blue: 217 91% 60%;
+    --critical-red: 0 84% 60%;
+    --hazard-orange: 24 95% 53%;
+    --active-green: 142 71% 45%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Scanline overlay */
+@keyframes scanline {
+  0% {
+    transform: translateY(-100%);
+  }
+
+  100% {
+    transform: translateY(100vh);
+  }
+}
+
+@keyframes pulse-glow {
+
+  0%,
+  100% {
+    box-shadow: 0 0 5px hsl(160 84% 39% / 0.3);
+  }
+
+  50% {
+    box-shadow: 0 0 20px hsl(160 84% 39% / 0.6), 0 0 40px hsl(160 84% 39% / 0.2);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+
+  70% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-left {
+  0% {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-in-right {
+  0% {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes count-up {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  50% {
+    transform: scale(1.1);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes grid-fade {
+  0% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 0.03;
+  }
+
+  100% {
+    opacity: 0.015;
+  }
+}
+
+@keyframes radar-sweep {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes data-stream {
+  0% {
+    background-position: 0% 0%;
+  }
+
+  100% {
+    background-position: 0% 100%;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes typing-cursor {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+.animate-float-up {
+  animation: float-up 0.6s ease-out forwards;
+}
+
+.animate-slide-in-left {
+  animation: slide-in-left 0.5s ease-out forwards;
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.5s ease-out forwards;
+}
+
+.animate-count-up {
+  animation: count-up 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s infinite;
+}
+
+.animate-radar-sweep {
+  animation: radar-sweep 4s linear infinite;
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, transparent 30%, hsl(160 84% 39% / 0.08) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: shimmer 2s ease-in-out infinite;
+}
+
+.animate-typing-cursor {
+  animation: typing-cursor 1s steps(1) infinite;
+}
+
+/* Stagger children animations */
+.stagger-children>* {
+  opacity: 0;
+  animation: float-up 0.5s ease-out forwards;
+}
+
+.stagger-children>*:nth-child(1) {
+  animation-delay: 0.05s;
+}
+
+.stagger-children>*:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.stagger-children>*:nth-child(3) {
+  animation-delay: 0.15s;
+}
+
+.stagger-children>*:nth-child(4) {
+  animation-delay: 0.2s;
+}
+
+.stagger-children>*:nth-child(5) {
+  animation-delay: 0.25s;
+}
+
+.stagger-children>*:nth-child(6) {
+  animation-delay: 0.3s;
+}
+
+.stagger-children>*:nth-child(7) {
+  animation-delay: 0.35s;
+}
+
+.stagger-children>*:nth-child(8) {
+  animation-delay: 0.4s;
+}
+
+.stagger-children>*:nth-child(9) {
+  animation-delay: 0.45s;
+}
+
+.stagger-children>*:nth-child(10) {
+  animation-delay: 0.5s;
+}
+
+/* Mechanoidal Motion */
+@keyframes mechanical-slide {
+  0% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes technical-pulse {
+
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-mechanical-slide {
+  animation: mechanical-slide 0.4s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+}
+
+.animate-technical-pulse {
+  animation: technical-pulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Glass Morphism - Tactical Variant */
+.glass {
+  background: hsl(240 10% 4% / 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid hsl(210 20% 98% / 0.08);
+  box-shadow: 0 4px 24px -2px hsl(0 0% 0% / 0.5);
+}
+
+.glass-blue {
+  background: hsl(217 91% 60% / 0.03);
+  backdrop-filter: blur(16px);
+  border: 1px solid hsl(217 91% 60% / 0.15);
+}
+
+.glass-red {
+  background: hsl(0 84% 60% / 0.03);
+  backdrop-filter: blur(16px);
+  border: 1px solid hsl(0 84% 60% / 0.15);
+}
+
+/* Precision Grid System */
+.grid-bg {
+  background-image:
+    linear-gradient(hsl(217 91% 60% / 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(217 91% 60% / 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-attachment: fixed;
+}
+
+.grid-bg-sub {
+  background-image:
+    linear-gradient(hsl(217 91% 60% / 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(217 91% 60% / 0.02) 1px, transparent 1px);
+  background-size: 8px 8px;
+  background-attachment: fixed;
+}
+
+/* Tactical Dividers */
+.divider-h {
+  @apply h-px w-full bg-border/40;
+}
+
+.divider-v {
+  @apply w-px h-full bg-border/40;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(160 84% 39% / 0.3);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(160 84% 39% / 0.5);
+}
+
+/* Risk Severity - Tactical */
+.risk-critical {
+  border-left: 2px solid hsl(var(--critical-red));
+}
+
+.risk-high {
+  border-left: 2px solid hsl(var(--hazard-orange));
+}
+
+.risk-medium {
+  border-left: 2px solid hsl(var(--warning));
+}
+
+.risk-low {
+  border-left: 2px solid hsl(var(--active-green));
+}
